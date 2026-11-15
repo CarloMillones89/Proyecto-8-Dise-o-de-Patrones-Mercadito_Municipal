@@ -14,6 +14,7 @@ public class PedidoView_JF extends javax.swing.JFrame {
     private DefaultTableModel modeloTabla;
     private Pedido ultimoPedido;
     private PagoService pagoService = new PagoAdapter();
+    private Modelo.InvocadorComando invocadorGlobal = new Modelo.InvocadorComando();
     public class ObservadorPedidoVista implements ObservadorPedido {
 
     private final java.awt.Component ventana;
@@ -191,6 +192,7 @@ private void limpiarCampos() {
         btnConsultar = new javax.swing.JButton();
         btnSalir = new javax.swing.JButton();
         btnCambiarEstado = new javax.swing.JButton();
+        btnDeshacer = new javax.swing.JButton();
         jPanel4 = new javax.swing.JPanel();
         JScrollPane = new javax.swing.JScrollPane();
         tblPedidos = new javax.swing.JTable();
@@ -336,6 +338,9 @@ private void limpiarCampos() {
         btnCambiarEstado.setText("Cambiar Estado");
         btnCambiarEstado.addActionListener(this::btnCambiarEstadoActionPerformed);
 
+        btnDeshacer.setText("Deshacer");
+        btnDeshacer.addActionListener(this::btnDeshacerActionPerformed);
+
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
@@ -350,7 +355,8 @@ private void limpiarCampos() {
                         .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(btnSalir)
                             .addComponent(btnCambiarEstado)
-                            .addComponent(btnConsultar))
+                            .addComponent(btnConsultar)
+                            .addComponent(btnDeshacer))
                         .addGap(0, 0, Short.MAX_VALUE))))
         );
         jPanel3Layout.setVerticalGroup(
@@ -362,7 +368,9 @@ private void limpiarCampos() {
                 .addComponent(btnConsultar)
                 .addGap(18, 18, 18)
                 .addComponent(btnCambiarEstado)
-                .addGap(18, 18, 18)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(btnDeshacer, javax.swing.GroupLayout.PREFERRED_SIZE, 23, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(btnSalir)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
@@ -608,48 +616,44 @@ private void limpiarCampos() {
     }//GEN-LAST:event_rbTiendaActionPerformed
 
     private void btnCambiarEstadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCambiarEstadoActionPerformed
-        if (!rolActual.equals("ADMIN")) {
+       if (!rolActual.equals("ADMIN")) {
             JOptionPane.showMessageDialog(this,"Solo el administrador puede cambiar estados.");
             return;
         }
-
         int fila = tblPedidos.getSelectedRow();
-
         if (fila == -1) {
             JOptionPane.showMessageDialog(this,"Seleccione un pedido de la tabla.");
             return;
         }
-
         int idPedido = Integer.parseInt(tblPedidos.getValueAt(fila, 0).toString());
-
         String estadoActual = tblPedidos.getValueAt(fila, 8).toString();
 
         String[] opcionesEstado = {"Pendiente", "Enviado"};
-
-        String seleccion = (String) JOptionPane.showInputDialog(this,"Seleccione el nuevo estado:","Cambiar estado",JOptionPane.QUESTION_MESSAGE,null,opcionesEstado,estadoActual
-        );
+        String seleccion = (String) JOptionPane.showInputDialog(this,"Seleccione el nuevo estado:","Cambiar estado",JOptionPane.QUESTION_MESSAGE,null,opcionesEstado,estadoActual);
 
         if (seleccion == null) {
-        return;
+            return;
         }
-
         Pedido pedidoSeleccionado = new Pedido();
-
         pedidoSeleccionado.setIdPedido(idPedido);
         pedidoSeleccionado.setEstado(estadoActual);
-
-    // Registrar el observador de la ventana.
         pedidoSeleccionado.agregarObservador(new ObservadorPedidoVista(this));
-
-    // Cambiar estado mediante Controller y State.
-        boolean actualizado = controller.cambiarEstadoPedido(pedidoSeleccionado,seleccion);
-
-        if (actualizado) {
-            cargarPedidos();
-        } else {
-            JOptionPane.showMessageDialog(this,"No se pudo actualizar el estado del pedido.","Error",JOptionPane.ERROR_MESSAGE);
-        }
+        // --- APLICAMOS EL PATRON COMMAND ---
+        Modelo.Comando comando = new Modelo.ComandoCambiarEstado(pedidoSeleccionado, seleccion, estadoActual, controller);
+        invocadorGlobal.ejecutarComando(comando);
+        
+        cargarPedidos();
     }//GEN-LAST:event_btnCambiarEstadoActionPerformed
+
+    private void btnDeshacerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeshacerActionPerformed
+         if (!rolActual.equals("ADMIN")) {
+            JOptionPane.showMessageDialog(this, "Acceso Denegado.");
+            return;
+        }
+        invocadorGlobal.deshacerUltimoComando();
+        JOptionPane.showMessageDialog(this, "Se ha deshecho el ultimo cambio de estado.");
+        cargarPedidos();
+    }//GEN-LAST:event_btnDeshacerActionPerformed
 
     /**
      * @param args the command line arguments
@@ -680,6 +684,7 @@ private void limpiarCampos() {
     private javax.swing.JScrollPane JScrollPane;
     private javax.swing.JButton btnCambiarEstado;
     private javax.swing.JButton btnConsultar;
+    private javax.swing.JButton btnDeshacer;
     private javax.swing.JButton btnRegistrar;
     private javax.swing.JButton btnSalir;
     private javax.swing.ButtonGroup buttonGroup1;
