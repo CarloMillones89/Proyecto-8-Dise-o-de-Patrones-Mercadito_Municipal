@@ -4,22 +4,23 @@
  */
 package Facade;
 
-/**
- *
- * @author Carlo
- */
 import Adapter.PagoAdapter;
 import Adapter.PagoService;
+import Controller.StockController;   // NUEVO
 import DAO.ProductoDAO;
 
-
+/**
+ * @author Carlo
+ */
 public class CompraFacade {
     private ProductoDAO daoProducto;
     private PagoService pagoService;
+    private StockController stockController;   // NUEVO
 
     public CompraFacade() {
         daoProducto = new ProductoDAO();
         pagoService = new PagoAdapter();
+        stockController = new StockController();   // NUEVO
     }
 
     public boolean realizarCompra(int idProducto,int cantidad,double precio) {
@@ -28,6 +29,12 @@ public class CompraFacade {
         System.out.println("==========================================");
         System.out.println("           PROCESANDO COMPRA");
         System.out.println("==========================================");
+
+        // NUEVO: verificar stock con el patron State ANTES de cobrar
+        if (!stockController.puedeVender(idProducto, cantidad)) {
+            System.out.println("Compra rechazada: stock insuficiente o producto agotado.");
+            return false;
+        }
 
         System.out.println("Producto seleccionado: "+ idProducto);
 
@@ -65,9 +72,9 @@ public class CompraFacade {
         System.out.println("==========================================");
 
         System.out.println("Total pagado: S/ " + String.format("%.2f", total));
-        System.out.println("Stock actualizado correctamente." );
+        System.out.println("Stock actualizado correctamente.");
 
         return true;
     }
-    
+
 }

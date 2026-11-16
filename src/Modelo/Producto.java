@@ -5,7 +5,6 @@
 package Modelo;
 
 /**
- *
  * @author Carlo Montañez
  */
 public class Producto {
@@ -14,7 +13,11 @@ public class Producto {
     private String nombre;
     private double precioVenta;
     private int stockActual;
+    private int stockMinimo = 5;          // NUEVO
     private String categoria;
+
+    // NUEVO - PATRON STATE
+    private EstadoStock estadoStock = EstadoStockFactory.obtener(0, 5);
 
     public Producto() {
     }
@@ -24,58 +27,52 @@ public class Producto {
         this.codigoBarras = codigoBarras;
         this.nombre = nombre;
         this.precioVenta = precioVenta;
-        this.stockActual = stockActual;
         this.categoria = categoria;
-    }
-    
-
-    public int getIdProducto() {
-        return idProducto;
+        setStockActual(stockActual);
     }
 
-    public String getCodigoBarras() {
-        return codigoBarras;
+    // ===== NUEVO: METODOS DEL PATRON STATE =====
+    private void actualizarEstado() {
+        this.estadoStock = EstadoStockFactory.obtener(stockActual, stockMinimo);
     }
 
-    public String getNombre() {
-        return nombre;
+    public String getNombreEstado() {
+        return estadoStock.getNombre();
     }
 
-    public double getPrecioVenta() {
-        return precioVenta;
+    public String getMensajeEstado() {
+        return estadoStock.getMensaje();
     }
 
-    public int getStockActual() {
-        return stockActual;
+    public boolean permiteSalida(int cantidad) {
+        return estadoStock.permiteSalida(stockActual, cantidad);
     }
 
-    public String getCategoria() {
-        return categoria;
+    public int getStockMinimo() {
+        return stockMinimo;
     }
 
-    public void setIdProducto(int idProducto) {
-        this.idProducto = idProducto;
+    public void setStockMinimo(int stockMinimo) {
+        this.stockMinimo = stockMinimo;
+        actualizarEstado();
     }
 
-    public void setCodigoBarras(String codigoBarras) {
-        this.codigoBarras = codigoBarras;
-    }
+    // ===== getters / setters originales =====
+    public int getIdProducto() { return idProducto; }
+    public String getCodigoBarras() { return codigoBarras; }
+    public String getNombre() { return nombre; }
+    public double getPrecioVenta() { return precioVenta; }
+    public int getStockActual() { return stockActual; }
+    public String getCategoria() { return categoria; }
 
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public void setPrecioVenta(double precioVenta) {
-        this.precioVenta = precioVenta;
-    }
+    public void setIdProducto(int idProducto) { this.idProducto = idProducto; }
+    public void setCodigoBarras(String codigoBarras) { this.codigoBarras = codigoBarras; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
+    public void setPrecioVenta(double precioVenta) { this.precioVenta = precioVenta; }
+    public void setCategoria(String categoria) { this.categoria = categoria; }
 
     public void setStockActual(int stockActual) {
         this.stockActual = stockActual;
+        actualizarEstado();               // NUEVO: el estado se recalcula solo
     }
-
-    public void setCategoria(String categoria) {
-        this.categoria = categoria;
-    }
-
-    
 }

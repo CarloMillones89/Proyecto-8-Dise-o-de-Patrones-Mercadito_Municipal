@@ -12,10 +12,11 @@ import java.sql.SQLException;
  */
 public class ConexionSQLServer {
     private static final String URL =
-            "jdbc:sqlserver://localhost\\SQLEXPRESS;"
-            + "databaseName=Mercadito_Municipal;"
-            + "integratedSecurity=true;"
-            + "encrypt=false;";
+        "jdbc:sqlserver://localhost:1433;"
+        + "databaseName=Mercadito_Municipal;"
+        + "integratedSecurity=true;"
+        + "encrypt=false;"
+        + "trustServerCertificate=true;";
 
     public static Connection conectar() throws SQLException {
         return DriverManager.getConnection(URL);
