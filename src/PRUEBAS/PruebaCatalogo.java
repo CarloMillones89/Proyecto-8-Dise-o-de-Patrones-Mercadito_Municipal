@@ -3,7 +3,11 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
  */
 package PRUEBAS;
+import DAO.IProductoDAO;
+import DAO.ProductoDAOProxy;
+import Modelo.Producto;
 import Vista.PanelCatalogo;
+import java.util.List;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 /**
@@ -16,7 +20,20 @@ public class PruebaCatalogo {
      * @param args the command line arguments
      */
     public static void main(String[] args) {
+        System.out.println("================================");
+        System.out.println(" PRUEBA DEL PATRON PROXY");
+        System.out.println("================================");
 
+        IProductoDAO prueba =
+                new ProductoDAOProxy("INVITADO");
+
+        List<Producto> productos =
+                prueba.consultarProductosDisponibles();
+
+        System.out.println(
+                "Productos obtenidos: " + productos.size()
+        );
+        
         SwingUtilities.invokeLater(() -> {
 
             // Crear el panel del catálogo con rol CLIENTE
@@ -36,6 +53,7 @@ public class PruebaCatalogo {
             ventana.setLocationRelativeTo(null);
             ventana.setResizable(true);
             ventana.setVisible(true);
+            
         });
     }
     

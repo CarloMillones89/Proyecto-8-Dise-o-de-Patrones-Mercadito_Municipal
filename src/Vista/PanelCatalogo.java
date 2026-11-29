@@ -3,95 +3,114 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package Vista;
+
 import DAO.IProductoDAO;
 import DAO.ProductoDAOProxy;
 import Modelo.Producto;
+import Controller.CatalogoController;
+
+import java.awt.*;
+import java.util.List;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.util.List;
-import java.util.function.Consumer;
 /**
  *
  * @author Carlo
  */
-public class PanelCatalogo extends javax.swing.JPanel {
-
-    private final IProductoDAO productoDAO;
-    private final Consumer<Producto> alSeleccionar;
+public class PanelCatalogo extends JPanel {
+     private final IProductoDAO productoDAO;
+    private final CatalogoController controller;
 
     private JTable tablaProductos;
     private DefaultTableModel modeloTabla;
+
     private JTextField txtBuscar;
+    private JSpinner spnCantidad;
+    private JLabel titulo;
+
+    private int stockSeleccionado = 0;
 
     public PanelCatalogo(String rol) {
-        this(rol, null);
+        this(rol, new CatalogoController());
     }
 
-    public PanelCatalogo(String rol, Consumer<Producto> alSeleccionar) {
+    public PanelCatalogo(String rol, CatalogoController controller) {
 
-        this.productoDAO = new ProductoDAOProxy(rol);
-        this.alSeleccionar = alSeleccionar;
+        if (controller == null) {
+            throw new IllegalArgumentException(
+                    "El controlador no puede ser nulo."
+            );
+        }
+
+        this.controller = controller;
+
+        productoDAO = new ProductoDAOProxy(rol);
 
         inicializarComponentes();
         cargarProductos();
     }
 
+    // INICIALIZAR COMPONENTES
     private void inicializarComponentes() {
 
         setLayout(new BorderLayout(10, 10));
         setBackground(new Color(235, 238, 242));
 
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         // TÍTULO
-        JLabel titulo = new JLabel(
-                "CATÁLOGO DE PRODUCTOS - MERCADITO MUNICIPAL",
-                SwingConstants.CENTER
+        titulo = new JLabel("CATÁLOGO DE PRODUCTOS");
+
+        titulo.setFont(new Font("Arial", Font.BOLD, 22));
+        titulo.setBorder(
+                BorderFactory.createEmptyBorder(10, 5, 10, 5)
         );
 
-        titulo.setFont(new Font("Arial", Font.BOLD, 20));
-        titulo.setForeground(new Color(35, 45, 60));
+        // BARRA DE ACCIONES
+        JPanel barraAcciones = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 8, 8)
+        );
 
-        // BARRA SUPERIOR DE ACCIONES
-        JPanel barraAcciones = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
         barraAcciones.setBackground(new Color(215, 220, 228));
 
-        JButton btnActualizar = new JButton("Actualizar");
-        JButton btnSeleccionar = new JButton("Seleccionar producto");
-        JButton btnCerrar = new JButton("Cerrar");
+        JButton btnRetroceder = new JButton("Retroceder");
 
-        barraAcciones.add(btnActualizar);
-        barraAcciones.add(btnSeleccionar);
-        barraAcciones.add(btnCerrar);
+        txtBuscar = new JTextField(18);
 
-        // BUSCADOR
-        JPanel panelBusqueda = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        panelBusqueda.setBackground(new Color(235, 238, 242));
-
-        txtBuscar = new JTextField(25);
         JButton btnBuscar = new JButton("Buscar");
+        JButton btnAgregar = new JButton("Agregar al carrito");
+        JButton btnVerCarrito = new JButton("Ver carrito");
+        JButton btnActualizar = new JButton("Actualizar");
 
-        panelBusqueda.add(new JLabel("Buscar producto:"));
-        panelBusqueda.add(txtBuscar);
-        panelBusqueda.add(btnBuscar);
+        barraAcciones.add(btnRetroceder);
+        barraAcciones.add(new JLabel("Buscar:"));
+        barraAcciones.add(txtBuscar);
+        barraAcciones.add(btnBuscar);
+        barraAcciones.add(btnAgregar);
+        barraAcciones.add(btnActualizar);
+        barraAcciones.add(btnVerCarrito);
+        // ENCABEZADO
+        JPanel encabezado = new JPanel(
+                new BorderLayout(5, 8)
+        );
 
-        // ENCABEZADO GENERAL
-        JPanel encabezado = new JPanel(new BorderLayout(5, 5));
         encabezado.setBackground(new Color(235, 238, 242));
 
         encabezado.add(titulo, BorderLayout.NORTH);
         encabezado.add(barraAcciones, BorderLayout.CENTER);
-        encabezado.add(panelBusqueda, BorderLayout.SOUTH);
 
         add(encabezado, BorderLayout.NORTH);
 
-        // TABLA DE PRODUCTOS
+        // TABLA
         modeloTabla = new DefaultTableModel(
                 new Object[]{
-                    "ID", "Código de barras", "Producto",
-                    "Precio", "Stock", "Categoría"
+                    "ID",
+                    "Código de barras",
+                    "Producto",
+                    "Precio",
+                    "Stock",
+                    "Categoría"
                 }, 0
         ) {
             @Override
@@ -101,17 +120,42 @@ public class PanelCatalogo extends javax.swing.JPanel {
         };
 
         tablaProductos = new JTable(modeloTabla);
+
         tablaProductos.setRowHeight(28);
+
         tablaProductos.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION
         );
 
-        tablaProductos.getTableHeader().setReorderingAllowed(false);
+        tablaProductos.getTableHeader()
+                .setReorderingAllowed(false);
 
         JScrollPane scroll = new JScrollPane(tablaProductos);
+
         add(scroll, BorderLayout.CENTER);
 
+        // PANEL DE CANTIDAD
+        JPanel panelCantidad = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 10, 8)
+        );
+
+        panelCantidad.setBackground(new Color(235, 238, 242));
+
+        JLabel lblCantidad = new JLabel(
+                "Cantidad del producto seleccionado:"
+        );
+
+        spnCantidad = new JSpinner(
+                new SpinnerNumberModel(1, 1, 1, 1)
+        );
+
+        panelCantidad.add(lblCantidad);
+        panelCantidad.add(spnCantidad);
+
+        add(panelCantidad, BorderLayout.SOUTH);
+
         // EVENTOS
+        btnVerCarrito.addActionListener(e -> mostrarCarrito());
         btnActualizar.addActionListener(e -> cargarProductos());
 
         btnBuscar.addActionListener(e ->
@@ -122,49 +166,93 @@ public class PanelCatalogo extends javax.swing.JPanel {
                 filtrarProductos(txtBuscar.getText().trim())
         );
 
-        btnSeleccionar.addActionListener(e -> seleccionarProducto());
+        btnAgregar.addActionListener(e -> agregarAlCarrito());
 
-        btnCerrar.addActionListener(e -> cerrarVentana());
+        btnRetroceder.addActionListener(e -> cerrarVentana());
 
-        // También permite seleccionar con doble clic
-        tablaProductos.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    seleccionarProducto();
+        tablaProductos.getSelectionModel()
+                .addListSelectionListener(e -> {
+
+                    if (!e.getValueIsAdjusting()) {
+                        actualizarStockSeleccionado();
+                    }
+                });
+
+        tablaProductos.addMouseListener(
+                new java.awt.event.MouseAdapter() {
+
+                    @Override
+                    public void mouseClicked(
+                            java.awt.event.MouseEvent e) {
+
+                        if (e.getClickCount() == 2) {
+                            agregarAlCarrito();
+                        }
+                    }
                 }
-            }
-        });
+        );
     }
 
+    // CONSULTAR PRODUCTOS
     private void cargarProductos() {
 
         modeloTabla.setRowCount(0);
 
-        List<Producto> productos =
-                productoDAO.consultarProductosDisponibles();
+        try {
 
-        mostrarProductos(productos);
+            List<Producto> productos =
+                    productoDAO.consultarProductosDisponibles();
+
+            mostrarProductos(productos);
+
+        } catch (Exception ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al cargar los productos: " + ex.getMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
+    // BUSCAR PRODUCTOS
     private void filtrarProductos(String texto) {
 
         modeloTabla.setRowCount(0);
 
-        List<Producto> productos =
-                productoDAO.consultarProductosDisponibles();
+        try {
 
-        for (Producto producto : productos) {
+            List<Producto> productos =
+                    productoDAO.consultarProductosDisponibles();
 
-            if (producto.getNombre() != null
-                    && producto.getNombre().toLowerCase()
-                            .contains(texto.toLowerCase())) {
+            for (Producto producto : productos) {
 
-                agregarFila(producto);
+                String nombre = producto.getNombre() == null
+                        ? "" : producto.getNombre();
+
+                String codigo = producto.getCodigoBarras() == null
+                        ? "" : producto.getCodigoBarras();
+
+                if (nombre.toLowerCase().contains(texto.toLowerCase())
+                        || codigo.contains(texto)) {
+
+                    agregarFila(producto);
+                }
             }
+
+        } catch (Exception ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al buscar productos: " + ex.getMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
         }
     }
 
+    // MOSTRAR PRODUCTOS
     private void mostrarProductos(List<Producto> productos) {
 
         for (Producto producto : productos) {
@@ -172,6 +260,7 @@ public class PanelCatalogo extends javax.swing.JPanel {
         }
     }
 
+    // AGREGAR FILA A LA TABLA
     private void agregarFila(Producto producto) {
 
         modeloTabla.addRow(new Object[]{
@@ -184,51 +273,147 @@ public class PanelCatalogo extends javax.swing.JPanel {
         });
     }
 
-    private void seleccionarProducto() {
+    // ACTUALIZAR CANTIDAD MÁXIMA SEGÚN STOCK
+    private void actualizarStockSeleccionado() {
 
         int fila = tablaProductos.getSelectedRow();
 
         if (fila == -1) {
-            JOptionPane.showMessageDialog(this,
-                    "Primero debes seleccionar un producto.",
-                    "Producto no seleccionado",
-                    JOptionPane.WARNING_MESSAGE);
+            stockSeleccionado = 0;
+
+            spnCantidad.setModel(
+                    new SpinnerNumberModel(1, 1, 1, 1)
+            );
+
             return;
         }
 
-        int filaModelo = tablaProductos.convertRowIndexToModel(fila);
+        int filaModelo =
+                tablaProductos.convertRowIndexToModel(fila);
 
-        int idProducto = Integer.parseInt(
-                modeloTabla.getValueAt(filaModelo, 0).toString()
-        );
-
-        String codigo = modeloTabla.getValueAt(filaModelo, 1).toString();
-        String nombre = modeloTabla.getValueAt(filaModelo, 2).toString();
-        double precio = Double.parseDouble(
-                modeloTabla.getValueAt(filaModelo, 3).toString()
-        );
-
-        int stock = Integer.parseInt(
+        stockSeleccionado = Integer.parseInt(
                 modeloTabla.getValueAt(filaModelo, 4).toString()
         );
 
-        String categoria = modeloTabla.getValueAt(filaModelo, 5).toString();
-
-        Producto producto = new Producto();
-        producto.setIdProducto(idProducto);
-        producto.setCodigoBarras(codigo);
-        producto.setNombre(nombre);
-        producto.setPrecioVenta(precio);
-        producto.setStockActual(stock);
-        producto.setCategoria(categoria);
-
-        if (alSeleccionar != null) {
-            alSeleccionar.accept(producto);
-        }
-
-        cerrarVentana();
+        spnCantidad.setModel(
+                new SpinnerNumberModel(
+                        1, 1, Math.max(1, stockSeleccionado), 1
+                )
+        );
     }
 
+    // AGREGAR PRODUCTO AL CARRITO
+    private void agregarAlCarrito() {
+
+        int fila = tablaProductos.getSelectedRow();
+
+        if (fila == -1) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Seleccione un producto del catálogo."
+            );
+
+            return;
+        }
+
+        try {
+
+            int filaModelo =
+                    tablaProductos.convertRowIndexToModel(fila);
+
+            int id = Integer.parseInt(
+                    modeloTabla.getValueAt(filaModelo, 0).toString()
+            );
+
+            String codigo =
+                    modeloTabla.getValueAt(filaModelo, 1).toString();
+
+            String nombre =
+                    modeloTabla.getValueAt(filaModelo, 2).toString();
+
+            double precio = Double.parseDouble(
+                    modeloTabla.getValueAt(filaModelo, 3).toString()
+            );
+
+            int stock = Integer.parseInt(
+                    modeloTabla.getValueAt(filaModelo, 4).toString()
+            );
+
+            String categoria =
+                    modeloTabla.getValueAt(filaModelo, 5).toString();
+
+            int cantidad = (int) spnCantidad.getValue();
+
+            if (stock <= 0) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Este producto no tiene stock disponible."
+                );
+
+                return;
+            }
+
+            if (cantidad > stock) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "La cantidad supera el stock disponible."
+                );
+
+                return;
+            }
+
+            Producto producto = new Producto(
+                    id, codigo, nombre, precio, stock, categoria
+            );
+
+            controller.agregarAlCarrito(producto, cantidad);
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    nombre + " agregado al carrito correctamente."
+            );
+
+            spnCantidad.setValue(1);
+
+        } catch (NumberFormatException ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al leer los datos del producto."
+            );
+
+        } catch (IllegalArgumentException ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    ex.getMessage(),
+                    "Aviso",
+                    JOptionPane.WARNING_MESSAGE
+            );
+        }
+    }
+    private void mostrarCarrito() {
+
+        JFrame ventanaCarrito = new JFrame("Mi carrito - Mercadito Municipal");
+
+        PanelCarrito panelCarrito = new PanelCarrito(
+                controller,
+                null
+        );
+
+        ventanaCarrito.setContentPane(panelCarrito);
+        ventanaCarrito.setSize(850, 500);
+        ventanaCarrito.setLocationRelativeTo(this);
+        ventanaCarrito.setDefaultCloseOperation(
+                JFrame.DISPOSE_ON_CLOSE
+        );
+
+        ventanaCarrito.setVisible(true);
+    }
+    // CERRAR VENTANA
     private void cerrarVentana() {
 
         Window ventana = SwingUtilities.getWindowAncestor(this);
@@ -237,7 +422,7 @@ public class PanelCatalogo extends javax.swing.JPanel {
             ventana.dispose();
         }
     }
-    
+
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 

@@ -31,7 +31,7 @@ public class ProductoDAO implements IProductoDAO{
             int cantidad,
             double precioCompra) {
 
-        String sql = "{CALL sp_ingresar_stock(?, ?, ?)}";
+        String sql = "{CALL dbo.sp_ingresar_stock(?, ?, ?)}";
 
         try {
             Connection conexion = db.getConexion();
@@ -59,7 +59,7 @@ public class ProductoDAO implements IProductoDAO{
             int idProducto,
             int cantidadAVender) {
 
-        String sql = "{CALL sp_procesar_venta_producto(?, ?)}";
+        String sql = "{CALL dbo.sp_procesar_venta_producto(?, ?)}";
 
         try {
             Connection conexion = db.getConexion();
@@ -87,7 +87,7 @@ public class ProductoDAO implements IProductoDAO{
 
         List<Producto> disponibles = new ArrayList<>();
 
-        String sql = "{CALL sp_consultar_productos_disponibles}";
+        String sql = "{CALL dbo.sp_consultar_productos_disponibles}";
 
         try {
             Connection conexion = db.getConexion();
@@ -137,7 +137,7 @@ public class ProductoDAO implements IProductoDAO{
             int idCategoria,
             int idTienda) {
 
-        String sql = "{CALL sp_registrar_producto(?, ?, ?, ?, ?, ?)}";
+        String sql = "{CALL dbo.sp_registrar_producto(?, ?, ?, ?, ?, ?)}";
 
         try {
             Connection conexion = db.getConexion();
@@ -167,7 +167,7 @@ public class ProductoDAO implements IProductoDAO{
         Connection conexion,
         int idProducto,
         int cantidadAVender) throws SQLException {
-        String sql = "{CALL sp_procesar_venta_producto(?, ?)}";
+        String sql = "{CALL dbo.sp_procesar_venta_producto(?, ?)}";
 
         try (CallableStatement sentencia = conexion.prepareCall(sql)) {
         sentencia.setInt(1, idProducto);

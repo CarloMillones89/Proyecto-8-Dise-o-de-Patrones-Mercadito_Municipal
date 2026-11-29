@@ -1,49 +1,38 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Singleton;
 
 import Controller.ConexionSQLServer;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-/**
- *
- * @author Carlo Montañez
- */
-public class DatabaseSingleton {
+public final class DatabaseSingleton {
     private static DatabaseSingleton instancia;
-
     private Connection conexion;
 
     private DatabaseSingleton() {
+        abrirConexion();
+    }
+
+    private void abrirConexion() {
         try {
-            conexion = ConexionSQLServer.conectar();
-
-            System.out.println(
-                    "Conexión única a SQL Server establecida."
-            );
-
+            if (conexion == null || conexion.isClosed()) {
+                conexion = ConexionSQLServer.conectar();
+            }
         } catch (SQLException e) {
-            
-            throw new IllegalStateException(
-                    "No se pudo conectar con SQL Server: "
-                    + e.getMessage(), e
-            );
+            throw new IllegalStateException("No se pudo conectar con SQL Server: " + e.getMessage(), e);
         }
     }
 
     public static synchronized DatabaseSingleton getInstancia() {
-
-        if (instancia == null) {
-            instancia = new DatabaseSingleton();
-        }
-
+        if (instancia == null) instancia = new DatabaseSingleton();
         return instancia;
     }
 
-    public Connection getConexion() {
-        return conexion;
+    public synchronized Connection getConexion() {
+        try {
+            if (conexion == null || conexion.isClosed()) abrirConexion();
+            return conexion;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Conexión SQL Server no disponible.", e);
+        }
     }
 }

@@ -11,32 +11,40 @@ import java.util.List;
  * @author Carlo
  */
 public class ProductoDAOProxy implements IProductoDAO{
-    private final ProductoDAO productoDAO;
+    private ProductoDAO productoDAO;
     private final String rol;
 
     public ProductoDAOProxy(String rol) {
-        this.productoDAO = new ProductoDAO();
         this.rol = rol;
+    }
+
+    private boolean verificarAcceso() {
+
+        return rol != null
+                && (rol.equalsIgnoreCase("CLIENTE")
+                || rol.equalsIgnoreCase("ADMIN"));
     }
 
     @Override
     public List<Producto> consultarProductosDisponibles() {
 
-        // Control de acceso al catálogo
-        if (rol == null
-                || (!rol.equalsIgnoreCase("CLIENTE")
-                && !rol.equalsIgnoreCase("ADMIN"))) {
+        if (!verificarAcceso()) {
 
             System.out.println(
-                    "Proxy: acceso al catálogo denegado."
+                    "PROXY: Acceso denegado al catálogo."
             );
 
             return Collections.emptyList();
         }
 
         System.out.println(
-                "Proxy: acceso autorizado al catálogo."
+                "PROXY: Acceso autorizado para " + rol
         );
+
+        // Crear el DAO solamente cuando existe autorización
+        if (productoDAO == null) {
+            productoDAO = new ProductoDAO();
+        }
 
         return productoDAO.consultarProductosDisponibles();
     }

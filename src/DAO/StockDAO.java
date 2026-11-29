@@ -19,7 +19,7 @@ public class StockDAO implements IStockDAO {
 
     @Override
     public Producto verificarStock(int idProducto) {
-        String sql = "{CALL sp_verificar_stock(?)}";
+        String sql = "{CALL dbo.sp_verificar_stock(?)}";
 
         try {
             Connection conexion = db.getConexion();
@@ -42,7 +42,7 @@ public class StockDAO implements IStockDAO {
     @Override
     public List<Producto> consultarStock() {
         List<Producto> lista = new ArrayList<>();
-        String sql = "{CALL sp_consultar_stock}";
+        String sql = "{CALL dbo.sp_consultar_stock}";
 
         try {
             Connection conexion = db.getConexion();

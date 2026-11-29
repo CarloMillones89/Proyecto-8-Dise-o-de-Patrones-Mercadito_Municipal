@@ -1,23 +1,14 @@
 package Vista;
-/**
- *
- * @author Carlo Montañez
- */
-import Facade.CompraFacade;
+
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 public class Main {
     public static void main(String[] args) {
-        CompraFacade compraFacade = new CompraFacade();
-        System.out.println();
-        System.out.println("===== PRUEBA FACADE =====");
-
-        boolean compra =
-        compraFacade.realizarCompra(1,2,22.90);
-
-        if (compra) {
-            System.out.println("Facade: compra completada.");
-        } else {
-            System.out.println("Facade: compra no realizada.");
-        }
+        SwingUtilities.invokeLater(() -> {
+            try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); }
+            catch(Exception ignored) {}
+            new FrmLogin().setVisible(true);
+        });
     }
 }
